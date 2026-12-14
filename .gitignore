@@ -1,0 +1,12 @@
+datasets/
+models/
+checkpoints/
+outputs/
+logs/
+.venv/
+.env*
+__pycache__/
+*.parquet
+*.mp4
+*.safetensors
+*.pem
