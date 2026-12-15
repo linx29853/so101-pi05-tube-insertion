@@ -41,6 +41,26 @@ The script reads metadata and the first Parquet shard, then checks episode 0. It
 
 Next, complete the four-slot collection and fine-tune π₀.₅ with JAX LoRA in [OpenPI](https://github.com/Physical-Intelligence/openpi) for evaluation on the arm.
 
+## ACT-style CLI
+
+Run from the repository root using the LeLab interpreter with LeRobot 0.7.0 and PyAV. Edit [the JSON config](configs/pi05_so101.json) to select the raw dataset and a separate output directory per batch. Relative paths use the working directory.
+
+```bash
+export PYTHON="$HOME/soarm101/lelab-tools/lelab/bin/python"
+make help
+make check
+make test
+make run
+make status
+# Example only, after reviewing both camera views
+make review ARGS="--episode 0 --decision keep --start 275 --stop 794"
+make run
+```
+
+Run creates or resumes review.json and exits successfully while any decisions are pending. Use keep, exclude or review to reset a decision. Optional bounds and notes retain their previous values when omitted. Use one reviewer at a time. Once reviewed, run exports clean/ or verifies an existing export. Use a fresh output directory for revised exports. The source fingerprint covers data and meta only.
+
+Individual commands include `make plan`, `make preview`, `make verify ARGS="--preview"`, `make export` and `make verify`. Override CONFIG or PYTHON as in the ACT project. With pip available, `make setup` installs the base dependencies and the `soarm101-pi05` command. Export still requires the recording environment. The equivalent module command is `PYTHONPATH=src "$PYTHON" -m soarm101_pi05.cli run --config configs/pi05_so101.json`. This CLI handles offline data only.
+
 ## Clean dual-camera demonstrations
 
 For this project's 30 Hz LeRobot v3.0 recordings with six state and action channels, use the inspection dependencies for planning and a LeLab environment with LeRobot 0.7.0, PyAV and H.264 encoding for export.

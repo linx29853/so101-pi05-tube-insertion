@@ -10,3 +10,7 @@ __pycache__/
 *.mp4
 *.safetensors
 *.pem
+
+*.egg-info/
+build/
+dist/

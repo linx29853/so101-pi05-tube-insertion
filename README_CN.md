@@ -41,6 +41,36 @@ python scripts/inspect_dataset.py /path/to/dataset
 
 下一步是完成四孔采集，使用 [OpenPI](https://github.com/Physical-Intelligence/openpi) 进行 π₀.₅ JAX LoRA 微调和真机评测。
 
+## 自动化 CLI
+
+沿用 ACT 仓库的 Makefile、JSON 配置和 Python 模块入口。默认配置 [pi05_so101.json](configs/pi05_so101.json) 指向首批左前孔示范。请在仓库根目录运行，路径相对当前工作目录解析。已有 LeLab 环境可以直接运行，无需重新安装。
+
+```bash
+export PYTHON="$HOME/soarm101/lelab-tools/lelab/bin/python"
+make help
+make check
+make test
+make run
+make status
+```
+
+首次运行会生成 `outputs/leftfront/review.json`。有待复核条目时，run 输出进度并正常退出。查看原始双路视频后，按原始编号逐条记录决定。下列命令仅演示语法。
+
+```bash
+make review ARGS="--episode 0 --decision keep --start 275 --stop 794"
+make review ARGS="--episode 1 --decision exclude --note grasp_failed"
+make review ARGS="--episode 1 --decision review"
+make run
+```
+
+- `make plan` 只生成或读取清单。可省略 start、stop 和 note，沿用原值。单人顺序复核，避免同时编辑。
+- `make preview` 可在复核期间试导出，使用 `make verify ARGS="--preview"` 校验同一清单的预览。
+- 全部决定完成后，`make run` 会导出至 `outputs/leftfront/clean`，再次执行会校验已有结果。也可分别执行 `make export` 和 `make verify`。清单变化时保留旧结果，换新目录并复制更新后的 review.json。
+- 换批次时复制配置并同时修改 dataset.root 和 output_dir，每次指定 `make run CONFIG=configs/my_batch.json`。也可传 `ARGS="--dataset /path/to/raw --output-dir outputs/batch2"`。来源指纹覆盖 data 和 meta，未对视频内容做哈希。
+- 在支持 pip 的环境用 `make setup` 安装基础依赖和命令行入口，导出另需下文的 LeRobot 环境。等价入口为 `soarm101-pi05 run --config configs/pi05_so101.json` 或 `PYTHONPATH=src "$PYTHON" -m soarm101_pi05.cli run --config configs/pi05_so101.json`。
+
+当前自动化覆盖离线数据流程，不启动机械臂、云端上传或训练。
+
 ## 清洗双相机示范
 
 适用于本项目 30 Hz、六维状态和指令的 LeRobot v3.0 数据。生成清单沿用上面的依赖，导出使用带 PyAV 和 H.264 编码器的 LeLab 环境（LeRobot 0.7.0）。在该环境运行以下命令，替换 RAW 路径。

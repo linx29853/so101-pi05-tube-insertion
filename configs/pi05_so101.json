@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "dataset": {
+    "root": "~/.cache/huggingface/lerobot/local/so101_tube_e2_trial_15_leftfront_rack_not_move_20261214_143640",
+    "cameras": ["workspace_cam", "arm_cam"]
+  },
+  "output_dir": "outputs/leftfront"
+}
