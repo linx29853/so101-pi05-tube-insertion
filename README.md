@@ -40,3 +40,19 @@ python scripts/inspect_dataset.py /path/to/dataset
 The script reads metadata and the first Parquet shard, then checks episode 0. It flags runs of at least 30 consecutive intervals where every state and command channel changes by less than 0.2 per step in recorded units. It flagged 9.67 s at the start and 2.60 s at the end. These intervals need video review. The script preserves all frames.
 
 Next, complete the four-slot collection and fine-tune π₀.₅ with JAX LoRA in [OpenPI](https://github.com/Physical-Intelligence/openpi) for evaluation on the arm.
+
+## Clean dual-camera demonstrations
+
+For this project's 30 Hz LeRobot v3.0 recordings with six state and action channels, use the inspection dependencies for planning and a LeLab environment with LeRobot 0.7.0, PyAV and H.264 encoding for export.
+
+```bash
+RAW=/path/to/dataset
+mkdir -p outputs
+python scripts/clean_dataset.py "$RAW" outputs/review.json
+# Review both views and edit the manifest before exporting.
+python scripts/clean_dataset.py "$RAW" outputs/review.json --export outputs/clean
+```
+
+The manifest covers all shards. Each idle range [a,b) describes transitions connecting frames a through b. Only leading and trailing pauses are trimmed, with a 15-interval margin. Internal pauses and fully static episodes remain intact. Check for slow motion and adjust the retained episode-local frame range [start,stop) as needed.
+
+Change each decision from review to keep or exclude and record reasons in note. Add `--preview` to include pending entries in a trial export. Always choose a fresh destination. The exporter preserves the source, re-encodes both views as lossy H.264, rebuilds indexes and statistics, and verifies timestamps, decoded frame counts, tasks, states and actions. The exported review.json maps source episodes to output IDs.
