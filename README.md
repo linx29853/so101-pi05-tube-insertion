@@ -1,8 +1,8 @@
-# SO-ARM101 × π₀.₅ · Tube insertion
+# SO-ARM101 × π₀.₅ · Tube insertion into a specified slot
 
 [简体中文](README_CN.md) · [Dataset inspector](scripts/inspect_dataset.py)
 
-Can the arm place the same tube into four different slots when only the instruction changes?
+With the tube in the same starting position, can the arm insert it into any of the four slots by following a different instruction for each one?
 
 **Status:** The first round of demonstrations covers all four slots. Data cleaning and review of both camera views are underway. Retained counts per slot and autonomous results are pending.
 
@@ -32,7 +32,7 @@ LeLab recorded **8,970 frames** at 30 Hz in LeRobot v3.0 format. The 15 episodes
 
 ## Inspect a local recording
 
-Run with Python 3.11 and a local dataset in the same layout.
+Run the following commands from the repository root with Python 3.11. Point the script to the dataset directory containing `data/` and `meta/`.
 
 ```bash
 python -m pip install -r requirements.txt
@@ -43,7 +43,7 @@ The script reads metadata and the first Parquet shard, then checks episode 0. It
 
 ## Clean dual-camera demonstrations
 
-For this project's 30 Hz LeRobot v3.0 recordings with six state and action channels, use the inspection dependencies for planning and a LeLab environment with LeRobot 0.7.0, PyAV and H.264 encoding for export.
+For this project's 30 Hz LeRobot v3.0 recordings with six state and action channels, use the inspection dependencies for planning and a LeLab environment with LeRobot 0.7.0, PyAV and H.264 encoding for export. In that environment, set `RAW` to your dataset path and run the following commands.
 
 ```bash
 RAW=/path/to/dataset
@@ -53,15 +53,15 @@ python scripts/clean_dataset.py "$RAW" outputs/review.json
 python scripts/clean_dataset.py "$RAW" outputs/review.json --export outputs/clean
 ```
 
-The manifest covers all shards. Each idle range [a,b) describes transitions connecting frames a through b. Only leading and trailing pauses are trimmed, with a 15-interval margin. Internal pauses and fully static episodes remain intact. Check for slow motion and adjust the retained episode-local frame range [start,stop) as needed.
-
-Change each decision from review to keep or exclude and record reasons in note. Add `--preview` to include pending entries in a trial export. Always choose a fresh destination. The exporter preserves the source, re-encodes both views as lossy H.264, rebuilds indexes and statistics, and verifies timestamps, decoded frame counts, tasks, states and actions. The exported review.json maps source episodes to output IDs.
+- The manifest covers all shards. Each `idle` interval `[a, b)` spans the transitions from frame a through frame b. The script proposes trimming only leading and trailing pauses, leaving a margin of 15 intervals at each end. It retains internal pauses and fully static episodes for review. Slow movements can also fall below the threshold.
+- For each episode, `[start, stop)` specifies the frames to keep, counting from zero and excluding `stop`. Check the grasp, alignment, release and final tube position before adjusting the boundaries. Change each `decision` from `review` to `keep` or `exclude` and record the reason in `note`. You can exclude failed demonstrations without deleting the source data.
+- Add `--preview` to include pending entries in a trial export. Final export requires a decision for every episode. Use a new output directory each time. The exporter re-encodes both views using lossy H.264, rebuilds indexes and statistics, then reads the output back to verify timestamps, decoded frame counts, tasks, states and actions. The exported `review.json` maps original episode IDs to new IDs.
 
 ## Planned experiments
 
 After review, split the data by episode and report retained counts and exclusion reasons per slot. Fine-tune one π₀.₅ policy for all four targets with JAX and LoRA in [OpenPI](https://github.com/Physical-Intelligence/openpi). Establish a synchronous baseline on the arm and score grasp success, slot selection and successful insertion into the requested slot separately.
 
-### 1. When does language change the action?
+### 1. When do language instructions influence a VLA’s actions?
 
 Replay observations from approach, grasp, transport and alignment. Hold the checkpoint, both images, joint state and sampling noise fixed. Change only the slot words and compare predicted action chunks across the four prompts. Omit the slot in a control prompt to check for a preferred target.
 
@@ -79,4 +79,4 @@ For trials where the tube lifts cleanly but insertion fails later, check whether
 
 ### 4. A focused π₁ reproduction
 
-Following [Section 3.4 of π₁](https://www.pi.website/download/pi1.pdf), first check whether state and action value estimates (V and Q) distinguish grasp outcomes on held-out episodes. If reliable, compare binary RECAP conditioning with continuous quantile conditioning on slot selection, insertion success and completion time. This experiment covers advantage conditioning only and excludes full model pre-training.
+Following [Section 3.4 of π₁](https://www.pi.website/download/pi1.pdf), first check whether state and action value estimates (V and Q) distinguish grasp outcomes on held-out episodes. If reliable, compare binary RECAP conditioning with continuous quantile conditioning on slot selection, insertion success and completion time. This experiment focuses solely on advantage conditioning.
