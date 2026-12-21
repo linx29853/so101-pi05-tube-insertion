@@ -4,7 +4,7 @@
 
 With the tube in the same starting position, can the arm insert it into any of the four slots by following a different instruction for each one?
 
-**Status:** The first round of demonstrations covers all four slots. Data cleaning and review of both camera views are underway. Retained counts per slot and autonomous results are pending.
+**Status**　Round 1 collection and cleaning are complete. **56 demonstrations and 28,452 frames** remain. LoRA fine-tuning with OpenPI and evaluation on the arm are next.
 
 ![SO-ARM101, orange rack and capped tubes](assets/setup.jpg)
 
@@ -12,23 +12,86 @@ With the tube in the same starting position, can the arm insert it into any of t
 
 ## Collection protocol
 
-> Pick up the test tube and insert it into the front left slot of the rack.
-
 The operator grasps the tube, turns it upright and guides its tip into the requested slot before releasing it. The rack and mat stay fixed. Each target uses the same five starting regions with three variations in position and orientation per region. All four slots start empty so a single vacancy cannot reveal the target.
 
-| Workspace camera | Left | Right |
+| Task coordinates | Left | Right |
 | --- | --- | --- |
 | Upper row | back left | back right |
 | Lower row | **front left** | front right |
 
-## First batch · front-left slot only
+Only the slot name changes. Labels follow the task coordinates used during recording. See the grouped frames below for the camera view.
 
-LeLab recorded **8,970 frames** at 30 Hz in LeRobot v3.0 format. The 15 episodes span 299 seconds, averaging 19.93 seconds each (16.50–28.57 s).
+| Slot | Language instruction |
+| --- | --- |
+| front left | Pick up the test tube and insert it into the **front left** slot of the rack. |
+| front right | Pick up the test tube and insert it into the **front right** slot of the rack. |
+| back left | Pick up the test tube and insert it into the **back left** slot of the rack. |
+| back right | Pick up the test tube and insert it into the **back right** slot of the rack. |
+
+## Round 1 collection and cleaning
+
+LeLab recorded leader–follower demonstrations at 30 Hz in LeRobot v3.0 format.
 
 | Stream | Format |
 | --- | --- |
 | Workspace and wrist RGB | 640 × 480 and 480 × 640 (width × height) |
 | State and action | Six measured and six commanded positions, including the gripper |
+
+### Dataset statistics
+
+| Slot | Recorded | Kept | Raw frames | Clean frames |
+| --- | ---: | ---: | ---: | ---: |
+| front left | 15 | 15 | 8,970 | 7,854 |
+| front right | 15 | 14 | 11,539 | 7,410 |
+| back left | 16 | 14 | 11,219 | 6,433 |
+| back right | 15 | 13 | 13,099 | 6,755 |
+| **Total** | **61** | **56** | **44,827** | **28,452** |
+
+Cleaning removed 36.53% of frames. The remaining 948.4 seconds average 16.94 seconds per episode.
+
+![Frames per episode](assets/round_01/frame_distribution.png)
+
+### Detecting idle periods
+
+Recording often starts before motion and continues after release. For each step, compute the largest absolute change across the six measured positions and across the six commands.
+
+$$
+\Delta s_t=\max_i |s_{t+1}^{(i)}-s_t^{(i)}|,\qquad
+\Delta a_t=\max_i |a_{t+1}^{(i)}-a_t^{(i)}|
+$$
+
+Flag a pause when both values stay below 0.2 in recorded units for at least one second. Trim only leading and trailing waits, usually with a 0.5-second margin. Keep pauses during grasping, alignment and release. Review video to adjust boundaries affected by joint jitter.
+
+![Front left, episode 0](assets/round_01/cleaning_comparison.png)
+
+### Demonstration review
+
+| Source group | Episode ID | Reason for exclusion |
+| --- | ---: | --- |
+| back left | 1 | No movement |
+| back left | 14 | Successful grasp, failed insertion |
+| back right | 5 | Tube fell outside the rack |
+| back right | 7 | Recording began after the grasp |
+| front right | 10 | Tube remained on the table |
+
+A tube that settled under gravity after its tip entered the target slot counted as a valid insertion. All recordings remain available locally. The five excluded episodes will stay out of the first fine-tuning run.
+
+### Clean dataset
+
+![Final frames grouped by target slot](assets/round_01/endpoints.jpg)
+
+The merged dataset preserves all four instructions and rebuilds indices, timestamps and statistics. Numbers in the montage are output episode IDs.
+
+- [x] Check decoded frame counts and timestamps for both cameras
+- [x] Compare measured and commanded positions frame by frame
+- [x] Map source episodes to output IDs
+- [x] Load a sample for each instruction with LeRobot
+
+[Cleaning report (Chinese)](reports/round_01/data_cleaning.md) · [Episode decisions](reports/round_01/review.csv) · [Statistics](reports/round_01/statistics.json)
+
+### Initial observation
+
+During teleoperation, some successful grasps still ended in failed insertions. The height and angle of the tube in the gripper may affect later alignment. We plan to use value estimates and failed trajectories to test whether actions at grasp time help explain failures seen at insertion.
 
 ## Inspect a local recording
 
@@ -57,9 +120,16 @@ python scripts/clean_dataset.py "$RAW" outputs/review.json --export outputs/clea
 - For each episode, `[start, stop)` specifies the frames to keep, counting from zero and excluding `stop`. Check the grasp, alignment, release and final tube position before adjusting the boundaries. Change each `decision` from `review` to `keep` or `exclude` and record the reason in `note`. You can exclude failed demonstrations without deleting the source data.
 - Add `--preview` to include pending entries in a trial export. Final export requires a decision for every episode. Use a new output directory each time. The exporter re-encodes both views using lossy H.264, rebuilds indexes and statistics, then reads the output back to verify timestamps, decoded frame counts, tasks, states and actions. The exported `review.json` maps original episode IDs to new IDs.
 
+### Reproduce round 1
+
+The [four-slot script](scripts/clean_four.py) applies only to the reviewed recordings. Supply their parent directory and a new output path. It checks data and metadata fingerprints. Videos and Parquet files remain local.
+
+    mkdir -p outputs
+    python scripts/clean_four.py outputs/round_01 --base /path/to/recordings
+
 ## Planned experiments
 
-After review, split the data by episode and report retained counts and exclusion reasons per slot. Fine-tune one π₀.₅ policy for all four targets with JAX and LoRA in [OpenPI](https://github.com/Physical-Intelligence/openpi). Establish a synchronous baseline on the arm and score grasp success, slot selection and successful insertion into the requested slot separately.
+Split training and validation data by complete episode. Fine-tune one π₀.₅ policy for all four targets with JAX and LoRA in [OpenPI](https://github.com/Physical-Intelligence/openpi). Establish a synchronous baseline on the arm and score grasp success, slot selection and successful insertion into the requested slot separately.
 
 ### 1. When do language instructions influence a VLA’s actions?
 

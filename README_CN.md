@@ -4,7 +4,7 @@
 
 同一根试管放在相同位置，只改变语言指令，机械臂能否把它插入四个不同的孔？
 
-**当前进度**　第一轮四孔示范已采集完毕，正在清洗数据、复核双相机录像。清洗后的各孔样本数和真机自主执行结果待公布。
+**当前进度**　第一轮四孔示范采集与清洗已完成，共保留 **56 条有效示范，28,452 帧**。下一步将使用 OpenPI 对 π₀.₅ 进行 LoRA 微调，并开展真机评测。
 
 ![SO-ARM101、橙色试管架与蓝盖离心管](assets/setup.jpg)
 
@@ -12,23 +12,86 @@
 
 ## 采集方式
 
-> Pick up the test tube and insert it into the front left slot of the rack.
-
 操作者抓起试管，翻转至竖直，将管尖探入指定孔后松开夹爪。试管架和黑垫位置固定。每个目标孔采用相同的五个抓取区域，每个区域改变试管位置和朝向，采集三次。四孔全部留空，避免唯一的空孔泄露目标位置。
 
-| 全局相机画面 | 左侧 | 右侧 |
+| 任务坐标 | 左侧 | 右侧 |
 | --- | --- | --- |
 | 上排 | 左后 | 右后 |
 | 下排 | **左前** | 右前 |
 
-## 左前孔首批数据
+四条指令只改变目标孔位词。孔位沿用采集时的任务坐标，画面方向请参考下方分组拼图。
 
-LeLab 以 30 Hz 录制，数据格式为 LeRobot v3.0。15 条示范共 **8,970 帧**，合计 299 秒。平均每条 19.93 秒，最短 16.50 秒，最长 28.57 秒。
+| 目标孔位 | Language instruction |
+| --- | --- |
+| 左前 | Pick up the test tube and insert it into the **front left** slot of the rack. |
+| 右前 | Pick up the test tube and insert it into the **front right** slot of the rack. |
+| 左后 | Pick up the test tube and insert it into the **back left** slot of the rack. |
+| 右后 | Pick up the test tube and insert it into the **back right** slot of the rack. |
+
+## 第一轮数据采集与清洗
+
+使用 LeLab 进行双机械臂遥操作采集，以 30 Hz 录制，数据格式为 LeRobot v3.0。
 
 | 数据 | 记录格式 |
 | --- | --- |
 | 全局与手眼 RGB | 640 × 480 和 480 × 640（宽 × 高） |
 | 状态与动作 | 六维实测位置和六维目标位置，均包含夹爪 |
+
+### 数据统计
+
+| 目标孔位 | 原始示范 | 有效示范 | 原始帧数 | 清洗后帧数 |
+| --- | ---: | ---: | ---: | ---: |
+| 左前 | 15 | 15 | 8,970 | 7,854 |
+| 右前 | 15 | 14 | 11,539 | 7,410 |
+| 左后 | 16 | 14 | 11,219 | 6,433 |
+| 右后 | 15 | 13 | 13,099 | 6,755 |
+| **Total** | **61** | **56** | **44,827** | **28,452** |
+
+清洗后共 948.4 秒，平均每条 16.94 秒。总帧数减少 36.53%。
+
+![Frames per episode](assets/round_01/frame_distribution.png)
+
+### 静止帧检测
+
+录制首尾常有准备和等待时间。分别计算相邻帧六维关节状态和动作指令的最大绝对变化量。
+
+$$
+\Delta s_t=\max_i |s_{t+1}^{(i)}-s_t^{(i)}|,\qquad
+\Delta a_t=\max_i |a_{t+1}^{(i)}-a_t^{(i)}|
+$$
+
+两者同时小于 0.2（原始记录单位）且持续至少 1 秒时，标记为静止候选区间。仅裁剪首尾冗余等待，通常保留 0.5 秒余量。保留抓取、对孔和释放过程中的停顿，遇到关节抖动时结合录像调整边界。
+
+![Front left, episode 0](assets/round_01/cleaning_comparison.png)
+
+### 示范筛选
+
+| 原始数据组 | Episode ID | 排除原因 |
+| --- | ---: | --- |
+| back left | 1 | 全程静止 |
+| back left | 14 | 抓取成功，插入失败 |
+| back right | 5 | 试管掉落至试管架外 |
+| back right | 7 | 录制开始时已夹持试管，缺少抓取过程 |
+| front right | 10 | 试管留在桌面 |
+
+管尖进入目标孔后，松爪靠重力完成落位的示范也计入有效数据。原始轨迹全部保留，排除的 5 条不参与第一轮微调。
+
+### 清洗结果
+
+![Final frames grouped by target slot](assets/round_01/endpoints.jpg)
+
+四组数据合并为一个多任务数据集，保留原始英文指令，重建索引、时间戳和统计信息。图中数字为新编号。
+
+- [x] 双相机视频帧数与时间戳校验
+- [x] 关节状态与动作指令逐帧比对
+- [x] 原始轨迹与新编号映射
+- [x] 四种指令的 LeRobot 加载测试
+
+[清洗报告](reports/round_01/data_cleaning.md) · [逐条记录](reports/round_01/review.csv) · [统计数据](reports/round_01/statistics.json)
+
+### 初步观察
+
+遥操作中，成功抓起试管后仍可能插入失败。试管在夹爪中的高度和角度可能影响后续对孔。虽然失败在插入阶段才显现，关键动作可能发生在抓取阶段。后续将结合价值估计与失败轨迹分析检验这一假设。
 
 ## 检查本地数据
 
@@ -57,9 +120,16 @@ python scripts/clean_dataset.py "$RAW" outputs/review.json --export outputs/clea
 - start 和 stop 是每条示范内从零开始的保留帧范围 [start,stop)。检查抓取、对孔、释放和最终落位，按需修改边界。将每条 decision 从 review 改为 keep 或 exclude，在 note 中记录原因。失败示范可排除，原始数据保留。
 - 试导出可追加 `--preview`，包含待复核条目。正式导出要求全部决定完成。每次指定新目录，程序重新编码双路视频（有损 H.264），重建索引和统计量，回读检查时间戳、视频帧数、任务、状态和指令。输出 review.json 记录原始编号和新编号的对应关系。
 
+### 复现第一轮清洗
+
+[四组清洗脚本](scripts/clean_four.py) 仅适用于本轮已复核的原始数据。指定四个录制目录的父目录和一个不存在的输出目录。脚本校验数据和元数据指纹。原始录像与 Parquet 文件未上传。
+
+    mkdir -p outputs
+    python scripts/clean_four.py outputs/round_01 --base /path/to/recordings
+
 ## 后续实验计划
 
-清洗完成后，按整条轨迹划分训练集和验证集，汇总各孔保留条数与剔除原因。使用 [OpenPI](https://github.com/Physical-Intelligence/openpi) 的 JAX 实现，通过 LoRA 微调同一个 π₀.₅ 策略。先用同步推理建立真机基线，分别记录抓取成功率、目标孔选择准确率和指定孔插入成功率。
+下一步将按完整轨迹划分训练集和验证集。使用 [OpenPI](https://github.com/Physical-Intelligence/openpi) 的 JAX 实现，通过 LoRA 微调同一个 π₀.₅ 策略。先用同步推理建立真机基线，分别记录抓取成功率、目标孔选择准确率和指定孔插入成功率。
 
 ### 1. VLA 中的语言指令何时影响动作？
 
