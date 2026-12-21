@@ -224,7 +224,12 @@ def export(src, dst, info, groups, rows):
     for new_id, r in enumerate(kept):
         ep, row, task = groups[r["episode"]]
         a, b = r["start"], r["stop"]
-        streams = {k: images(src, info, row, k, a, b) for k in cams}
+        streams = {
+            k: images(
+                src[r["episode"]] if isinstance(src, dict) else src, info, row, k, a, b
+            )
+            for k in cams
+        }
         for action, state in zip(
             ep.action.iloc[a:b], ep["observation.state"].iloc[a:b]
         ):
@@ -235,6 +240,7 @@ def export(src, dst, info, groups, rows):
         for stream in streams.values():
             stream.close()
         writer.save_episode()
+        print("Saved", new_id, flush=True)
         r["output_episode"] = new_id
     writer.finalize()
     verify(dst, groups, kept, cams)
