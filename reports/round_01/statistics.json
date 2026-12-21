@@ -1,0 +1,33 @@
+{
+  "fps": 30,
+  "slots": {
+    "back left": {
+      "recorded": 16,
+      "kept": 14,
+      "raw_frames": 11219,
+      "clean_frames": 6433
+    },
+    "back right": {
+      "recorded": 15,
+      "kept": 13,
+      "raw_frames": 13099,
+      "clean_frames": 6755
+    },
+    "front right": {
+      "recorded": 15,
+      "kept": 14,
+      "raw_frames": 11539,
+      "clean_frames": 7410
+    },
+    "front left": {
+      "recorded": 15,
+      "kept": 15,
+      "raw_frames": 8970,
+      "clean_frames": 7854
+    }
+  },
+  "raw_frames": 44827,
+  "clean_frames": 28452,
+  "excluded_frames": 5276,
+  "trimmed_frames": 11099
+}
