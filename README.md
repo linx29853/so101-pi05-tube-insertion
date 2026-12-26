@@ -4,7 +4,7 @@
 
 With the tube in the same starting position, can the arm insert it into any of the four slots by following a different instruction for each one?
 
-**Status**　Round 1 collection and cleaning are complete. **56 demonstrations and 28,452 frames** remain. LoRA fine-tuning with OpenPI and evaluation on the arm are next.
+**Status**　Round 1 collection and cleaning are complete. **56 demonstrations and 28,452 frames** remain. OpenPI LoRA fine-tuning reached step 5,000. Robot evaluation is pending.
 
 ![SO-ARM101, orange rack and capped tubes](assets/setup.jpg)
 
@@ -127,9 +127,34 @@ The [four-slot script](scripts/clean_four.py) applies only to the reviewed recor
     mkdir -p outputs
     python scripts/clean_four.py outputs/round_01 --base /path/to/recordings
 
+## Phase 2 — Learning from experience and temporal memory
+
+The four-slot baseline used 48 training and 8 validation episodes. Step 5,000 achieved the lowest recorded validation loss (0.008149). Robot success rates remain unknown.
+
+The [experimental extension](extensions/so101_ext/) adds intervention-aware N-step labels, a ridge value estimator and independently switchable prompt conditioning and visual history. A past workspace frame occupies the unused third camera slot. Learned memory compression and a VLM critic remain future work.
+
+Seven unit tests passed. Data checks sampled all eight validation episodes. Training dry runs used real observations and synthetic conditions. GPU updates, autonomous rollouts and RTC evaluation are pending. The integration requires the separate local training package described in the extension README.
+
+```mermaid
+flowchart TD
+ A[Baseline] --> B[Planned robot trials]
+ B --> C[Autonomous experience]
+ B --> D[Human corrections]
+ C --> E[Value estimation]
+ E --> F[Advantage labels]
+ D --> F
+ F --> G[LoRA post-training]
+ H[Historical workspace image] --> G
+ G --> I[Policy evaluation]
+```
+
+### References and acknowledgements
+
+[RECAP](https://github.com/Destiny000621/RECAP) · [NativeMEM](https://github.com/OpenDriveLab/NativeMEM) · [OpenPI](https://github.com/Physical-Intelligence/openpi) · [π*₀.₆](https://arxiv.org/abs/2511.14759) · [π₁](https://www.pi.website/download/pi1.pdf)
+
 ## Planned experiments
 
-Split training and validation data by complete episode. Fine-tune one π₀.₅ policy for all four targets with JAX and LoRA in [OpenPI](https://github.com/Physical-Intelligence/openpi). Establish a synchronous baseline on the arm and score grasp success, slot selection and successful insertion into the requested slot separately.
+Establish a synchronous baseline on the arm and score grasp success, slot selection and successful insertion into the requested slot separately.
 
 ### 1. When do language instructions influence a VLA’s actions?
 

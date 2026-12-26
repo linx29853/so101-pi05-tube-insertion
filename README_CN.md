@@ -4,7 +4,7 @@
 
 同一根试管放在相同位置，只改变语言指令，机械臂能否把它插入四个不同的孔？
 
-**当前进度**　第一轮四孔示范采集与清洗已完成，共保留 **56 条有效示范，28,452 帧**。下一步将使用 OpenPI 对 π₀.₅ 进行 LoRA 微调，并开展真机评测。
+**当前进度**　第一轮四孔示范采集与清洗已完成，共保留 **56 条有效示范，28,452 帧**。已完成 π₀.₅ LoRA 微调，待真机评测。
 
 ![SO-ARM101、橙色试管架与蓝盖离心管](assets/setup.jpg)
 
@@ -127,9 +127,34 @@ python scripts/clean_dataset.py "$RAW" outputs/review.json --export outputs/clea
     mkdir -p outputs
     python scripts/clean_four.py outputs/round_01 --base /path/to/recordings
 
+## 第二阶段 · 经验学习与视觉记忆
+
+四孔共用一个策略，按完整轨迹划分为 48 条训练集和 8 条验证集。第 5000 步的验证损失最低（0.008149），真机成功率尚未测量。
+
+[实验扩展](extensions/so101_ext/) 提供人工接管标注、多步优势估计和岭回归价值模型。优势提示和历史图像可独立开启。历史工作区图像复用空闲的第三摄像头输入。学习式记忆压缩和视觉语言价值模型仍在计划中。
+
+7 项单测通过，抽查覆盖 8 条验证轨迹。数据试跑使用真实观测和模拟条件标签。尚未验证 GPU 后训练、自主执行与 RTC。集成运行依赖扩展说明中列出的本地训练包。
+
+```mermaid
+flowchart TD
+ A[Baseline] --> B[Planned robot trials]
+ B --> C[Autonomous experience]
+ B --> D[Human corrections]
+ C --> E[Value estimation]
+ E --> F[Advantage labels]
+ D --> F
+ F --> G[LoRA post-training]
+ H[Historical workspace image] --> G
+ G --> I[Policy evaluation]
+```
+
+### 参考与致谢
+
+[RECAP](https://github.com/Destiny000621/RECAP) · [NativeMEM](https://github.com/OpenDriveLab/NativeMEM) · [OpenPI](https://github.com/Physical-Intelligence/openpi) · [π*₀.₆](https://arxiv.org/abs/2511.14759) · [π₁](https://www.pi.website/download/pi1.pdf)
+
 ## 后续实验计划
 
-下一步将按完整轨迹划分训练集和验证集。使用 [OpenPI](https://github.com/Physical-Intelligence/openpi) 的 JAX 实现，通过 LoRA 微调同一个 π₀.₅ 策略。先用同步推理建立真机基线，分别记录抓取成功率、目标孔选择准确率和指定孔插入成功率。
+先用同步推理建立真机基线，分别记录抓取成功率、目标孔选择准确率和指定孔插入成功率。
 
 ### 1. VLA 中的语言指令何时影响动作？
 
