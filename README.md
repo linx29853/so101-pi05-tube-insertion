@@ -1,14 +1,99 @@
-# SO-ARM101 × π₀.₅ · Tube insertion into a specified slot
+# SO-ARM101 × π₀.₅ · Language-guided tube insertion
 
-[简体中文](README_CN.md) · [Dataset inspector](scripts/inspect_dataset.py)
+[简体中文](README_CN.md)
 
-With the tube in the same starting position, can the arm insert it into any of the four slots by following a different instruction for each one?
+One tube lies on the table. All four slots are empty. Can the SO-ARM101 pick up the tube, turn it upright and insert it into the requested slot when only the slot words change?
 
-**Status**　Round 1 collection and cleaning are complete. **56 demonstrations and 28,452 frames** remain. OpenPI LoRA fine-tuning reached step 5,000. Robot evaluation is pending.
+**The first round produced a successful insertion on hardware.** One policy serves all four slots. Tilted grasps often led to missed alignments, and the gripper sometimes opened before the tip entered the rack. Per-slot success rates and the effect of language remain unmeasured.
+
+| Training episodes | Validation episodes | LoRA | Local inference |
+| --- | --- | --- | --- |
+| 48 · 24,780 frames | 8 · 3,672 frames | 5,000 steps | RTX 5070 Laptop · 8 GB |
 
 ![SO-ARM101, orange rack and capped tubes](assets/setup.jpg)
 
 *Equipment overview. Each demonstration starts with one horizontal tube and an empty rack.*
+
+<!-- Insert a verified robot clip here with the requested slot, K and outcome. -->
+
+## From two camera views to robot motion
+
+LeRobot and OpenPI run in separate Python environments. The controller owns device access. A persistent inference process keeps the model on the GPU and exchanges observations and actions with the controller over IPC.
+
+```mermaid
+flowchart TD
+  W["Workspace RGB · 640 × 480"] --> C["LeRobot · Python 3.12"]
+  R["Wrist RGB · 480 × 640"] --> C
+  S["SO-ARM101"] -->|6D state| C
+  C -->|IPC| P["OpenPI · JAX · Python 3.11"]
+  L["Slot instruction"] --> P
+  P -->|"50 × 6 targets"| K["Execute first K steps"]
+  K --> S
+```
+
+Each prediction contains 50 steps. Each step specifies five joint angles and a gripper opening. The synchronous controller executes the first K steps, reads a fresh observation and waits for the next prediction.
+
+### Why does the arm pause between chunks?
+
+At a target of 30 Hz, K = 15 schedules 0.50 s of motion. Adding 0.40 s of inference gives roughly 0.90 s per cycle, or 16.7 targets/s before acquisition and communication overhead. Larger K reduces the number of waits but delays the next opportunity to correct a tilted grasp.
+
+| Local measurement | Result |
+| --- | --- |
+| First offline prediction including compilation | 19.97 s |
+| Offline calls 2 and 3 in the same process | 381 ms · 417 ms |
+| Live observation preview, 18 cycles, no motor writes | `age` 354–426 ms |
+
+JAX initially ran out of memory while restoring parameters. The following settings allowed this laptop to load the checkpoint and run inference. Preview observation age and model latency measure different intervals. Neither measures the motor command rate.
+
+```bash
+export XLA_PYTHON_CLIENT_ALLOCATOR=platform
+export XLA_PYTHON_CLIENT_PREALLOCATE=false
+```
+
+## Hardware observations and follow-up tests
+
+| Observation | Next test |
+| --- | --- |
+| A tilted grasp left the tip off-center at the rack | Match starting poses and weights across rigid and flexible fingers. Record grasp height and angle. |
+| The arm reached behind the rack after it moved closer | Restore alignment with a training-frame overlay, then measure tip error at known offsets. |
+| The gripper sometimes opened above the rack | Label whether the tip entered before release. Collect demonstrations with deeper insertion. |
+| Motion paused at chunk boundaries | Compare synchronous control and RTC at matched K and prompts. Measure waits and insertion outcomes. |
+
+These observations motivate tests. The next evaluation will score grasp, first aligned slot, tip entry before release and final placement separately so a lucky drop can be distinguished from controlled insertion.
+
+## Fine-tuning and validation
+
+One NVIDIA L40S ran [OpenPI](https://github.com/Physical-Intelligence/openpi) π₀.₅ fine-tuning. The split keeps entire episodes together. All slots share the same weights. With the vision encoder frozen, 52.15 M of 3.403 B parameters were trainable (1.53%).
+
+| Setting | Round 01 |
+| --- | --- |
+| LoRA rank / α | PaliGemma 16 / 16 · Action expert 32 / 32 |
+| Batch · seed | 4 · 42 |
+| Learning rate | 5e-5 → 5e-6 · 250 warmup steps |
+| Validation interval | 500 steps |
+
+Overall loss fell slightly between the last two validations while front-left and back-right loss rose. Step 5,000 had the lowest recorded overall loss. These offline numbers cannot rank physical insertion success.
+
+| Step | Overall | Back left | Back right | Front right | Front left |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 4,500 | 0.008178 | 0.008268 | 0.007413 | 0.007924 | 0.009108 |
+| 5,000 | **0.008149** | 0.007961 | 0.007808 | 0.007449 | 0.009377 |
+
+Local experiment files · Validation history `experiments/round01_rigid/results.json` · Episode split `experiments/round01_rigid/split.csv` · Training guide `docs/TRAINING.md`
+
+## Offline reproduction
+
+> These commands and test results refer to the unpublished local refactor. The data inspection and cleaning tools below are available on `main`.
+
+From the refactored repository root, configure both interpreters using the environment guide `docs/ENVIRONMENT.md`. Supply the checkpoint, dataset and recorded observation separately. Start with mock replay, then check the local model output.
+
+```bash
+source scripts/env.sh
+./scripts/deploy/dry_run.sh --cycles 4 --k 3
+./scripts/deploy/offline.sh
+```
+
+The local regression run passed 95 main tests and 6 analysis tests. A separate candidate-only checkout simulation passed all 101 using existing dependencies. Hardware execution after migration still needs a lab retest. See the deployment guide `docs/DEPLOYMENT.md` for hardware entry points.
 
 ## Collection protocol
 
@@ -129,15 +214,13 @@ The [four-slot script](scripts/clean_four.py) applies only to the reviewed recor
 
 ## Phase 2 — Learning from experience and temporal memory
 
-The four-slot baseline used 48 training and 8 validation episodes. Step 5,000 achieved the lowest recorded validation loss (0.008149). Robot success rates remain unknown.
-
-The [experimental extension](extensions/so101_ext/) adds intervention-aware N-step labels, a ridge value estimator and independently switchable prompt conditioning and visual history. A past workspace frame occupies the unused third camera slot. Learned memory compression and a VLM critic remain future work.
+The [experimental extension](https://github.com/linx29853/so101-pi05-tube-insertion/tree/main/extensions/so101_ext/) adds intervention-aware N-step labels, a ridge value estimator and independently switchable prompt conditioning and visual history. A past workspace frame occupies the unused third camera slot. Learned memory compression and a VLM critic remain future work.
 
 Seven unit tests passed. Data checks sampled all eight validation episodes. Training dry runs used real observations and synthetic conditions. GPU updates, autonomous rollouts and RTC evaluation are pending. The integration requires the separate local training package described in the extension README.
 
 ```mermaid
 flowchart TD
- A[Baseline] --> B[Planned robot trials]
+ A[Baseline] --> B[Robot trials]
  B --> C[Autonomous experience]
  B --> D[Human corrections]
  C --> E[Value estimation]
@@ -175,3 +258,10 @@ For trials where the tube lifts cleanly but insertion fails later, check whether
 ### 4. A focused π₁ reproduction
 
 Following [Section 3.4 of π₁](https://www.pi.website/download/pi1.pdf), first check whether state and action value estimates (V and Q) distinguish grasp outcomes on held-out episodes. If reliable, compare binary RECAP conditioning with continuous quantile conditioning on slot selection, insertion success and completion time. This experiment focuses solely on advantage conditioning.
+
+
+## Roadmap
+
+- [ ] Compare flexible fingers, collect new episodes and evaluate a separate 10,000-step Round 02 run
+- [ ] Benchmark synchronous inference against RTC on wait time and task outcomes
+- [ ] Integrate ROS 2 and evaluate Isaac Sim and Jetson inference separately
