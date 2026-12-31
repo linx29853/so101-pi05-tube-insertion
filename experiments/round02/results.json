@@ -1,0 +1,244 @@
+{
+  "best": 14000,
+  "latest": 17000,
+  "history": [
+    {
+      "step": 1000,
+      "val_loss": 0.012763611048285384,
+      "slots": {
+        "old/back left": 0.01868009357713163,
+        "old/back right": 0.012184547202195972,
+        "old/front right": 0.018878054688684642,
+        "old/front left": 0.020104988710954785,
+        "new/back left": 0.009823719155974686,
+        "new/back right": 0.008050899836234748,
+        "new/front left": 0.006914307712577283,
+        "new/front right": 0.007472277502529323
+      }
+    },
+    {
+      "step": 2000,
+      "val_loss": 0.010315252620785031,
+      "slots": {
+        "old/back left": 0.012899835710413754,
+        "old/back right": 0.010301695147063583,
+        "old/front right": 0.01702146080788225,
+        "old/front left": 0.013988661987241358,
+        "new/back left": 0.009009923378471285,
+        "new/back right": 0.005728065152652562,
+        "new/front left": 0.007298331242054701,
+        "new/front right": 0.00627404754050076
+      }
+    },
+    {
+      "step": 3000,
+      "val_loss": 0.009009818848426221,
+      "slots": {
+        "old/back left": 0.01210653455927968,
+        "old/back right": 0.00821515524876304,
+        "old/front right": 0.01325747452210635,
+        "old/front left": 0.013488086231518537,
+        "new/back left": 0.008642298285849392,
+        "new/back right": 0.005552311195060611,
+        "new/front left": 0.005367905949242413,
+        "new/front right": 0.005448784795589745
+      }
+    },
+    {
+      "step": 4000,
+      "val_loss": 0.008945223678892944,
+      "slots": {
+        "old/back left": 0.011714838386978954,
+        "old/back right": 0.007545016589574516,
+        "old/front right": 0.01389735215343535,
+        "old/front left": 0.012413687043590471,
+        "new/back left": 0.008825691824313253,
+        "new/back right": 0.005889747204491869,
+        "new/front left": 0.00540330825606361,
+        "new/front right": 0.0058721479726955295
+      }
+    },
+    {
+      "step": 5000,
+      "val_loss": 0.007933329336083261,
+      "slots": {
+        "old/back left": 0.009213790646754205,
+        "old/back right": 0.006812083476688713,
+        "old/front right": 0.010975362558383495,
+        "old/front left": 0.011065317958127707,
+        "new/back left": 0.008967998437583447,
+        "new/back right": 0.006185154605191201,
+        "new/front left": 0.0058816086675506085,
+        "new/front right": 0.0043653183383867145
+      }
+    },
+    {
+      "step": 6000,
+      "val_loss": 0.007710841589869233,
+      "slots": {
+        "old/back left": 0.009701835049781948,
+        "old/back right": 0.005645274533890188,
+        "old/front right": 0.009645717917010188,
+        "old/front left": 0.01153338115545921,
+        "new/back left": 0.00861151039134711,
+        "new/back right": 0.004690883884904906,
+        "new/front left": 0.006447492371080443,
+        "new/front right": 0.005410637415479869
+      }
+    },
+    {
+      "step": 7000,
+      "val_loss": 0.007793226250214502,
+      "slots": {
+        "old/back left": 0.009219816245604306,
+        "old/back right": 0.006627796567045152,
+        "old/front right": 0.009344408113975078,
+        "old/front left": 0.012239830917678773,
+        "new/back left": 0.007384520140476525,
+        "new/back right": 0.005067884660093114,
+        "new/front left": 0.007229645882034674,
+        "new/front right": 0.005231907474808395
+      }
+    },
+    {
+      "step": 8000,
+      "val_loss": 0.007771466222038725,
+      "slots": {
+        "old/back left": 0.009494194644503295,
+        "old/back right": 0.005819465615786612,
+        "old/front right": 0.01022863615071401,
+        "old/front left": 0.011674112582113594,
+        "new/back left": 0.007873020833358169,
+        "new/back right": 0.0050045091193169355,
+        "new/front left": 0.007103652023943141,
+        "new/front right": 0.004974138806574047
+      }
+    },
+    {
+      "step": 9000,
+      "val_loss": 0.007492156189982779,
+      "slots": {
+        "old/back left": 0.00958395266206935,
+        "old/back right": 0.006422722712159157,
+        "old/front right": 0.009049048356246203,
+        "old/front left": 0.0104813230864238,
+        "new/back left": 0.00848502037115395,
+        "new/back right": 0.0053891104471404105,
+        "new/front left": 0.005793961463496089,
+        "new/front right": 0.0047321104211732745
+      }
+    },
+    {
+      "step": 10000,
+      "val_loss": 0.007639332761755213,
+      "slots": {
+        "old/back left": 0.010376203048508614,
+        "old/back right": 0.006604016671190038,
+        "old/front right": 0.007881800091126934,
+        "old/front left": 0.012295625550905243,
+        "new/back left": 0.006853756436612457,
+        "new/back right": 0.0053806170471943915,
+        "new/front left": 0.006655662698904052,
+        "new/front right": 0.005066980549599975
+      }
+    },
+    {
+      "step": 11000,
+      "val_loss": 0.007688068311836105,
+      "slots": {
+        "old/back left": 0.009069931285921484,
+        "old/back right": 0.006857384636532515,
+        "old/front right": 0.008712750975973904,
+        "old/front left": 0.012422034167684615,
+        "new/back left": 0.0075444302638061345,
+        "new/back right": 0.006005656934576109,
+        "new/front left": 0.006442443089326844,
+        "new/front right": 0.004449915140867233
+      }
+    },
+    {
+      "step": 12000,
+      "val_loss": 0.007353977169259451,
+      "slots": {
+        "old/back left": 0.00867862906306982,
+        "old/back right": 0.006270316574955359,
+        "old/front right": 0.008048584830248728,
+        "old/front left": 0.011829641269287094,
+        "new/back left": 0.00698743638349697,
+        "new/back right": 0.006359088496537879,
+        "new/front left": 0.0057584564201533794,
+        "new/front right": 0.00489966431632638
+      }
+    },
+    {
+      "step": 13000,
+      "val_loss": 0.00742382185489987,
+      "slots": {
+        "old/back left": 0.009859291487373412,
+        "old/back right": 0.005930056911893189,
+        "old/front right": 0.008206451340811327,
+        "old/front left": 0.010914296872215346,
+        "new/back left": 0.007910775893833488,
+        "new/back right": 0.00595502695068717,
+        "new/front left": 0.005954391352133825,
+        "new/front right": 0.004660284030251205
+      }
+    },
+    {
+      "step": 14000,
+      "val_loss": 0.007017293319222517,
+      "slots": {
+        "old/back left": 0.009011064656078815,
+        "old/back right": 0.005537185876164585,
+        "old/front right": 0.007817850972060114,
+        "old/front left": 0.010727962624514475,
+        "new/back left": 0.0070839859545230865,
+        "new/back right": 0.005749669508077204,
+        "new/front left": 0.005775149300461635,
+        "new/front right": 0.004435477661900222
+      }
+    },
+    {
+      "step": 15000,
+      "val_loss": 0.007769274641759694,
+      "slots": {
+        "old/back left": 0.009762844711076468,
+        "old/back right": 0.0061993374838493764,
+        "old/front right": 0.008055119222262874,
+        "old/front left": 0.013267767208162695,
+        "new/back left": 0.007991576043423265,
+        "new/back right": 0.005267590546282008,
+        "new/front left": 0.0061091825482435524,
+        "new/front right": 0.005500779370777309
+      }
+    },
+    {
+      "step": 16000,
+      "val_loss": 0.007655668418010464,
+      "slots": {
+        "old/back left": 0.009542382322251797,
+        "old/back right": 0.006296559469774365,
+        "old/front right": 0.00815759104443714,
+        "old/front left": 0.011532282340340316,
+        "new/back left": 0.00838655058760196,
+        "new/back right": 0.005887242121389136,
+        "new/front left": 0.0061185023514553905,
+        "new/front right": 0.005324237106833607
+      }
+    },
+    {
+      "step": 17000,
+      "val_loss": 0.007768770425172988,
+      "slots": {
+        "old/back left": 0.009671828127466142,
+        "old/back right": 0.006537146691698581,
+        "old/front right": 0.007562873652204871,
+        "old/front left": 0.013700162089662626,
+        "new/back left": 0.007689026999287307,
+        "new/back right": 0.005831843503983691,
+        "new/front left": 0.00604327954351902,
+        "new/front right": 0.005114002793561667
+      }
+    }
+  ]
+}

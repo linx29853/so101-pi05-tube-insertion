@@ -4,11 +4,13 @@
 
 One tube lies on the table. All four slots are empty. Can the SO-ARM101 pick up the tube, turn it upright and insert it into the requested slot when only the slot words change?
 
-**The first round produced a successful insertion on hardware.** One policy serves all four slots. Tilted grasps often led to missed alignments, and the gripper sometimes opened before the tip entered the rack. Per-slot success rates and the effect of language remain unmeasured.
+Round 01 demonstrated a successful insertion, but tilted grasps and early releases also caused failures. After replacing the gripper, we added 40 demonstrations to the original 56 and fine-tuned one policy for all four slots.
 
-| Training episodes | Validation episodes | LoRA | Local inference |
+| Training | Validation | Best validation loss | Training GPU |
 | --- | --- | --- | --- |
-| 48 · 24,780 frames | 8 · 3,672 frames | 5,000 steps | RTX 5070 Laptop · 8 GB |
+| 84 episodes · 60,958 frames | 12 episodes · 7,605 frames | 0.007017 | L40S 48 GB |
+
+[Results](experiments/round02/results.json) · [Episode split](experiments/round02/split.csv) · [Reproduction guide](experiments/round02/README.md)
 
 ![SO-ARM101, orange rack and capped tubes](assets/setup.jpg)
 
@@ -63,37 +65,30 @@ These observations motivate tests. The next evaluation will score grasp, first a
 
 ## Fine-tuning and validation
 
-One NVIDIA L40S ran [OpenPI](https://github.com/Physical-Intelligence/openpi) π₀.₅ fine-tuning. The split keeps entire episodes together. All slots share the same weights. With the vision encoder frozen, 52.15 M of 3.403 B parameters were trainable (1.53%).
+Both runs started from the OpenPI π₀.₅ base weights. We froze the vision encoder and used LoRA ranks 16 and 32 for the language backbone and action expert. Each batch contains four observations with 50 action targets each.
 
-| Setting | Round 01 |
-| --- | --- |
-| LoRA rank / α | PaliGemma 16 / 16 · Action expert 32 / 32 |
-| Batch · seed | 4 · 42 |
-| Learning rate | 5e-5 → 5e-6 · 250 warmup steps |
-| Validation interval | 500 steps |
+| Metric | [Round 01](experiments/round01/results.json) | [Round 02](experiments/round02/results.json) |
+| --- | ---: | ---: |
+| Train / validation episodes | 48 / 8 | 84 / 12 |
+| Warmup steps | 250 | 1,000 |
+| Planned steps | 5,000 | 20,000 |
+| Last logged step | 5,000 | 17,650 |
+| Best validation step | 5,000 | **14,000** |
+| Lowest validation loss | 0.008149 | **0.007017** |
 
-Overall loss fell slightly between the last two validations while front-left and back-right loss rose. Step 5,000 had the lowest recorded overall loss. These offline numbers cannot rank physical insertion success.
+![Round 02 validation history](reports/round_02/validation_loss.svg)
 
-| Step | Overall | Back left | Back right | Front right | Front left |
-| ---: | ---: | ---: | ---: | ---: | ---: |
-| 4,500 | 0.008178 | 0.008268 | 0.007413 | 0.007924 | 0.009108 |
-| 5,000 | **0.008149** | 0.007961 | 0.007808 | 0.007449 | 0.009377 |
+### Validation loss by slot
 
-Local experiment files · Validation history `experiments/round01_rigid/results.json` · Episode split `experiments/round01_rigid/split.csv` · Training guide `docs/TRAINING.md`
+Each slot has two original-gripper validation episodes and one replacement-gripper episode. We sample 16 windows per episode and average eight gripper-by-slot group means equally. Back left has the highest loss for the replacement gripper and front left for the original.
+
+![Validation loss by gripper and slot](reports/round_02/gripper_comparison.svg)
+
+[Batch loss, gradient norm and learning rate](reports/round_02/training_metrics.svg) · [Data preparation](reports/round_02/data_cleaning.md)
 
 ## Offline reproduction
 
-> These commands and test results refer to the unpublished local refactor. The data inspection and cleaning tools below are available on `main`.
-
-From the refactored repository root, configure both interpreters using the environment guide `docs/ENVIRONMENT.md`. Supply the checkpoint, dataset and recorded observation separately. Start with mock replay, then check the local model output.
-
-```bash
-source scripts/env.sh
-./scripts/deploy/dry_run.sh --cycles 4 --k 3
-./scripts/deploy/offline.sh
-```
-
-The local regression run passed 95 main tests and 6 analysis tests. A separate candidate-only checkout simulation passed all 101 using existing dependencies. Hardware execution after migration still needs a lab retest. See the deployment guide `docs/DEPLOYMENT.md` for hardware entry points.
+The [Round 02 guide](experiments/round02/README.md) covers training, verification and plotting. The plots require only Python and the included records. Retraining requires separate recordings, the prepared Round 01 dataset and base weights.
 
 ## Collection protocol
 
@@ -262,6 +257,6 @@ Following [Section 3.4 of π₁](https://www.pi.website/download/pi1.pdf), first
 
 ## Roadmap
 
-- [ ] Compare flexible fingers, collect new episodes and evaluate a separate 10,000-step Round 02 run
+- [ ] Evaluate step 14,000 on hardware and report success rates by slot
 - [ ] Benchmark synchronous inference against RTC on wait time and task outcomes
 - [ ] Integrate ROS 2 and evaluate Isaac Sim and Jetson inference separately

@@ -4,11 +4,13 @@
 
 桌上横放一根试管，架上四个孔全空。只改指令中的孔位词，SO-ARM101 能否抓起试管、翻转并插入指定孔？
 
-**第一轮已在真机上完成过指定孔插入。** 四孔共用一个策略。试验中，试管抓斜后常在对孔阶段偏离，也出现了管尖还没入孔就松爪的情况。四孔成功率和语言控制效果尚未系统测量。
+第一轮曾成功插入指定孔，也出现过抓歪、管尖偏离和提前松爪。第二轮更换夹爪后补采了 40 条示范，与第一轮 56 条示范联合微调同一个四孔策略。
 
-| 训练示范 | 验证示范 | LoRA | 本地推理 |
+| 训练集 | 验证集 | 最低验证损失 | 训练设备 |
 | --- | --- | --- | --- |
-| 48 · 24,780 帧 | 8 · 3,672 帧 | 5,000 steps | RTX 5070 Laptop · 8 GB |
+| 84 条 · 60,958 帧 | 12 条 · 7,605 帧 | 0.007017 | L40S 48 GB |
+
+[训练结果](experiments/round02/results.json) · [轨迹划分](experiments/round02/split.csv) · [复现步骤](experiments/round02/README.md)
 
 ![SO-ARM101、橙色试管架与蓝盖离心管](assets/setup.jpg)
 
@@ -63,37 +65,30 @@ export XLA_PYTHON_CLIENT_PREALLOCATE=false
 
 ## 微调与验证
 
-在单张 NVIDIA L40S 上微调 [OpenPI](https://github.com/Physical-Intelligence/openpi) 的 π₀.₅。按完整示范划分训练和验证集，四孔共用权重。冻结视觉编码器，可训练参数约 5,215 万，占 34.03 亿参数的 1.53%。
+两轮均从 OpenPI 的 π₀.₅ 基座开始。冻结视觉编码器，语言主干和动作专家分别采用 rank 16 和 32 的 LoRA。每次更新采样 4 个观测起点，每个起点监督未来 50 步动作。
 
-| 设置 | Round 01 |
-| --- | --- |
-| LoRA rank / α | PaliGemma 16 / 16 · Action expert 32 / 32 |
-| Batch · seed | 4 · 42 |
-| 学习率 | 5e-5 → 5e-6 · 250 步预热 |
-| 验证周期 | 500 steps |
+| 指标 | [Round 01](experiments/round01/results.json) | [Round 02](experiments/round02/results.json) |
+| --- | ---: | ---: |
+| 训练 / 验证轨迹 | 48 / 8 | 84 / 12 |
+| 预热步数 | 250 | 1,000 |
+| 计划步数 | 5,000 | 20,000 |
+| 最后记录步数 | 5,000 | 17,650 |
+| 最佳验证步数 | 5,000 | **14,000** |
+| 最低验证损失 | 0.008149 | **0.007017** |
 
-末两次验证的总体损失略降，但左前与右后孔的损失上升。第 5,000 步总体损失最低。仅凭这组离线指标无法判断哪个孔最容易插入。
+![第二轮验证损失](reports/round_02/validation_loss.svg)
 
-| Step | 总体 | Back left | Back right | Front right | Front left |
-| ---: | ---: | ---: | ---: | ---: | ---: |
-| 4,500 | 0.008178 | 0.008268 | 0.007413 | 0.007924 | 0.009108 |
-| 5,000 | **0.008149** | 0.007961 | 0.007808 | 0.007449 | 0.009377 |
+### 各孔位验证损失
 
-本地实验文件 · 完整验证记录 `experiments/round01_rigid/results.json` · 数据划分 `experiments/round01_rigid/split.csv` · 训练指南 `docs/TRAINING.md`
+每个孔位保留两条旧夹爪示范和一条新夹爪示范。每条取 16 个窗口，先按夹爪和孔位分组，再对 8 组等权平均。新夹爪组以左后孔的损失最高，旧夹爪组以左前孔最高。
+
+![分组验证结果](reports/round_02/gripper_comparison.svg)
+
+[训练损失、梯度范数和学习率](reports/round_02/training_metrics.svg) · [清洗与数据划分](reports/round_02/data_cleaning.md)
 
 ## 离线复现
 
-> 以下命令和测试结果对应尚未发布的本地重构版。当前 `main` 分支可使用下文的数据检查和清洗工具。
-
-在重构版仓库根目录按环境说明 `docs/ENVIRONMENT.md`配置两个解释器。模型、数据集和现场观测需单独提供。先运行模拟回放，确认通信，再用本地权重检查真实模型输出。
-
-```bash
-source scripts/env.sh
-./scripts/deploy/dry_run.sh --cycles 4 --k 3
-./scripts/deploy/offline.sh
-```
-
-本地回归记录为主测试 95 项、离线分析 6 项。仅用提交候选文件模拟干净检出时，101 项均通过，复用了现有依赖。迁移后的真机执行仍需现场复测。硬件入口见部署指南 `docs/DEPLOYMENT.md`。
+[第二轮实验目录](experiments/round02/README.md)包含训练、验证与绘图脚本。仅复现图表需要 Python 和仓库内的记录。重新训练还需要原始数据、第一轮划分数据和模型权重。
 
 ## 采集方式
 
@@ -262,6 +257,6 @@ flowchart TD
 
 ## 后续里程碑
 
-- [ ] 柔性夹爪对照与补采，独立验证 Round 02 的 10,000 步训练方案
+- [ ] 在固定场景下评测第二轮 14,000 步模型，分孔位统计成功率
 - [ ] 对比同步推理与 RTC，测量块间等待和任务表现
 - [ ] 接入 ROS 2，分别验证 Isaac Sim 仿真与 Jetson 端侧推理
