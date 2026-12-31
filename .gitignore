@@ -14,3 +14,7 @@ __pycache__/
 *.egg-info/
 build/
 dist/
+
+experiments/round02/assets/
+experiments/round02/files.sha256
+*.log
